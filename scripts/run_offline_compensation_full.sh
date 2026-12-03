@@ -1,5 +1,5 @@
 #!/bin/bash
-# run_offline_compensation_full.sh — 离线补偿场景一键执行编排（docs/SCENARIOS.md 7.6 节的自动化落地）
+# run_offline_compensation_full.sh — 离线补偿场景一键执行编排（docs/SCENARIOS.md 第 9 节的自动化落地）
 # 流程: 启动压测 → 等待正式窗口开始 → 启动断连控制器 → 等待全部结束 → V3 校验 → 补充证据
 set -euo pipefail
 
