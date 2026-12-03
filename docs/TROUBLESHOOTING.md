@@ -26,8 +26,14 @@ IM 压测问题通常不是单一接口报错，而是登录、session、WebSock
 | `nginx-error.log` | Nginx 错误 |
 | `ltagent-status.csv` | 用户数、错误数、WebSocket 连接和事件 |
 | `receiver-latency.csv` | 接收延迟明细 |
-| `post-summary.txt` | 发消息接口汇总 |
+| `post-summary.txt` | 发消息接口汇总（含到达率/延迟/乱序/离线补偿指标块） |
 | `login-summary.txt` | 登录接口汇总 |
+| `arrive-rate-summary.txt` | 在线到达率汇总（posted/missed/丢失率） |
+| `message-order-check.txt` | 消息乱序检测报告 |
+| `disconnected-users.txt` | 离线场景：断连用户清单 |
+| `reconnect-events.csv` | 离线场景：重连事件明细 |
+| `disconnect-controller.log` | 离线场景：断连控制器日志 |
+| `offline-compensation-check.txt` | 离线场景：补偿验证输出（四指标+判定） |
 | `exit_code.txt` | 进程退出码 |
 
 ## 3. 排查前置：定位结果目录

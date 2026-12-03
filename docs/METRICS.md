@@ -111,7 +111,7 @@ arrive-rate-summary.txt
 汇总命令：
 
 ```bash
-scripts/summarize_arrive_rate.sh "$RUN_DIR/ltagent-status.csv"
+"$LT_ROOT/scripts/summarize_arrive_rate.sh" "$RUN_DIR/ltagent-status.csv"
 ```
 
 汇总输出示例（S02 直连 100 用户轮次，missed 为 0；更大规模频道场景下方易暴露非零值）：
@@ -134,7 +134,7 @@ receiver-latency-summary.txt
 汇总命令：
 
 ```bash
-scripts/summarize_receiver_latency.sh "$RUN_DIR/receiver-latency.csv"
+"$LT_ROOT/scripts/summarize_receiver_latency.sh" "$RUN_DIR/receiver-latency.csv"
 ```
 
 > 实战参考（单节点 8C16G 环境，详见 [BENCHMARKS.md](BENCHMARKS.md)）：频道大群 500 在线/40 人发送时，接口 P95 266ms、接收延迟 P95 321ms——接收延迟与接口耗时同量级属正常；若接收延迟显著大于接口耗时（如数倍），应怀疑 WS 推送链路。
@@ -163,7 +163,7 @@ message-order-check.txt
 检测命令：
 
 ```bash
-scripts/check_message_order.sh "$RUN_DIR/receiver-latency.csv"
+"$LT_ROOT/scripts/check_message_order.sh" "$RUN_DIR/receiver-latency.csv"
 ```
 
 检测输出示例（fallback 推算模式）：
@@ -184,8 +184,8 @@ scripts/check_message_order.sh "$RUN_DIR/receiver-latency.csv"
 执行与验证命令：
 
 ```bash
-scripts/run_offline_compensation_full.sh   # 全流程（压测 + 断连控制 + 校验）
-scripts/verify_offline_compensation.sh "$RUN_DIR"   # 仅校验已有轮次
+"$LT_ROOT/scripts/run_offline_compensation_full.sh"   # 全流程（压测 + 断连控制 + 校验）
+"$LT_ROOT/scripts/verify_offline_compensation.sh" "$RUN_DIR"   # 仅校验已有轮次
 ```
 
 验证输出示例（实测中 ltagent 重连后未发起补拉，补拉完整性为 0——反映的是模拟客户端当前的行为边界；服务端面向真实客户端的离线补拉能力不在本场景覆盖范围内）：
