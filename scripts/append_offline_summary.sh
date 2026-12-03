@@ -14,7 +14,6 @@ SUMMARY="$RUN_DIR/post-summary.txt"
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 VERIFY="$SCRIPT_DIR/verify_offline_compensation.sh"
-[ -f "$VERIFY" ] || VERIFY="/opt/mattermost-load-test-ng/scripts/verify_offline_compensation.sh"
 [ -f "$VERIFY" ] || { echo "ERROR: 找不到 verify_offline_compensation.sh"; exit 1; }
 
 # 跳过条件: 该目录不是离线补偿场景(无断连用户清单)时直接退出

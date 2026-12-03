@@ -165,6 +165,13 @@ scripts/
   summarize_http_perf.sh/.py       # HTTP 性能汇总
   summarize_message_metrics.sh     # 消息指标汇总
   summarize_receiver_latency.sh    # 接收延迟分布汇总
+  summarize_arrive_rate.sh         # 在线到达率汇总（posted/missed/丢失率）
+  check_message_order.sh           # 消息乱序检测（send_unix_nano 精确 / fallback 推算）
+  generate_run_summary.sh          # 投递窗口+到达率+延迟+乱序指标幂等并入 post-summary.txt
+  run_offline_compensation_full.sh # 离线补偿场景一键编排（压测+断连+重连+校验）
+  disconnect_reconnect_controller.sh # 断连/重连控制器（conntrack/ss-K/iptables 自适应）
+  verify_offline_compensation.sh   # 离线补偿四指标校验（补拉完整性/延迟/乱序/重复率）
+  append_offline_summary.sh        # 离线补偿指标幂等追加到 post-summary.txt
   S02_direct_window_report.py      # 单聊时间窗口报告
 config/formal/                     # 正式场景参数样例（1200 用户级）
 config/*.sample.json               # 冒烟/agent 配置样例（复制后填真实值）

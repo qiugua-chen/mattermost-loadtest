@@ -1,12 +1,20 @@
 #!/bin/bash
-# run_offline_compensation_full.sh — 离线补偿场景一键执行编排（文档 §4 的自动化落地）
+# run_offline_compensation_full.sh — 离线补偿场景一键执行编排（docs/SCENARIOS.md 7.6 节的自动化落地）
 # 流程: 启动压测 → 等待正式窗口开始 → 启动断连控制器 → 等待全部结束 → V3 校验 → 补充证据
-set -u
-cd /opt/mattermost-load-test-ng
-source runtime/env/loadtest.env
-source runtime/env/monitoring.env
-source runtime/env/target.env 2>/dev/null || true
-source loadtest-stage-functions.sh
+set -euo pipefail
+
+# 从脚本位置推导仓库根目录（scripts/ 的上级）
+LT_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+export LT_ROOT
+
+source "$LT_ROOT/runtime/env/loadtest.env"
+source "$LT_ROOT/runtime/env/monitoring.env"
+source "$LT_ROOT/runtime/env/target.env" 2>/dev/null || true
+source "$LT_ROOT/loadtest-stage-functions.sh"
+
+# 断连目标参数化：默认指向本机 nginx 代理端点，可通过环境变量覆盖
+LT_OFFLINE_MM_HOST="${LT_OFFLINE_MM_HOST:-127.0.0.1}"
+LT_OFFLINE_MM_PORT="${LT_OFFLINE_MM_PORT:-18065}"
 
 # 记录基线目录（防止误选中上一轮的历史目录）
 BASELINE_DIR=$(ls -td results/runs/S02_DIRECT_* 2>/dev/null | head -1)
@@ -47,13 +55,13 @@ ACTION_START=$(cat "$RUN_DIR/action-start-epoch.txt")
 echo "=== [$(date '+%F %T')] 窗口开始 epoch=$ACTION_START ==="
 
 echo "=== [$(date '+%F %T')] Step 3: 启动断连控制器（90s 断连 30%，150s 重连）==="
-# 目标指向本机 nginx 代理端点（127.0.0.1:18065）而非远程 8065：
+# 目标指向 nginx 代理端点（LT_OFFLINE_MM_HOST:LT_OFFLINE_MM_PORT）而非远程 8065：
 # nginx 上游 keepalive 池连接会被重连复用，绕过 8065 侧的 SYN 阻断；
 # 本机侧 SYN 阻断可直接阻止 ltagent 重建 WS，HTTP 发送走 Go 已建立的池连接不受影响。
-bash scripts/disconnect_reconnect_controller.sh \
+bash "$LT_ROOT/scripts/disconnect_reconnect_controller.sh" \
   --run-dir "$RUN_DIR" --total-users 100 --disconnect-ratio 0.3 \
   --disconnect-at 90 --reconnect-at 150 --duration 300 \
-  --method auto --mm-host 127.0.0.1 --mm-port 18065 &
+  --method auto --mm-host "$LT_OFFLINE_MM_HOST" --mm-port "$LT_OFFLINE_MM_PORT" &
 CTRL_PID=$!
 echo "CTRL_PID=$CTRL_PID"
 
@@ -76,11 +84,11 @@ else
 fi
 
 echo "=== [$(date '+%F %T')] Step 6: V3 离线补偿校验 ==="
-bash scripts/verify_offline_compensation.sh "$RUN_DIR"
+bash "$LT_ROOT/scripts/verify_offline_compensation.sh" "$RUN_DIR"
 echo "VERIFY_EXIT=$?"
 
 echo "=== [$(date '+%F %T')] Step 6b: 离线补偿指标追加到 post-summary.txt ==="
-bash scripts/append_offline_summary.sh "$RUN_DIR"
+bash "$LT_ROOT/scripts/append_offline_summary.sh" "$RUN_DIR"
 
 # 补充证据 A: 分阶段接收行速率（断连是否只影响 30% 用户）
 echo ""

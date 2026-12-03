@@ -365,7 +365,7 @@ lt_run_channel_group_gated() {
     return 1
   fi
 
-  source /opt/mattermost-load-test-ng/runtime/env/channel-group.env
+  source "$LT_ROOT/runtime/env/channel-group.env"
 
   export GROUP_CONFIG="$CHANNEL_GROUP_CONFIG"
   export GROUP_CONTROLLER_CONFIG="$CHANNEL_GROUP_CONTROLLER_CONFIG"

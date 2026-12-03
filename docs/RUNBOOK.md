@@ -83,7 +83,7 @@ DURATION=300
   "/api/v4/posts" "POST" |
 tee "$RUN_DIR/post-summary.txt"
 
-scripts/summarize_receiver_latency.sh \
+"$LT_ROOT/scripts/summarize_receiver_latency.sh" \
   "$RUN_DIR/receiver-latency.csv" |
 tee "$RUN_DIR/receiver-latency-summary.txt"
 
@@ -94,7 +94,7 @@ awk -F',' 'NR == 1 { print; next } { last = $0 } END { print last }' \
 一键并入全部检测指标（幂等，可重复执行；gated 场景末尾已自动调用）：
 
 ```bash
-scripts/generate_run_summary.sh "$RUN_DIR"
+"$LT_ROOT/scripts/generate_run_summary.sh" "$RUN_DIR"
 cat "$RUN_DIR/post-summary.txt"
 ```
 

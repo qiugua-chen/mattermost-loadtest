@@ -63,7 +63,7 @@ DURATION=300
 METHOD="auto"
 MM_HOST=""
 MM_PORT=8065
-LT_ROOT="${LT_ROOT:-/opt/mattermost-load-test-ng}"
+LT_ROOT="${LT_ROOT:-$(cd "$(dirname "$0")/.." && pwd)}"
 
 # 兼容旧参数 --ws-port
 while [[ $# -gt 0 ]]; do

@@ -14,9 +14,12 @@ run_message_main() {
   local message_users="${1:-}"
   local message_duration="${2:-}"
 
-  source "${LT_ROOT:-/opt/mattermost-load-test-ng}/runtime/env/loadtest.env"
-  source "${LT_ROOT:-/opt/mattermost-load-test-ng}/runtime/env/monitoring.env"
-  source "${LT_ROOT:-/opt/mattermost-load-test-ng}/runtime/env/target.env"
+  : "${LT_ROOT:=$(cd "$(dirname "$0")/.." && pwd)}"
+  export LT_ROOT
+
+  source "$LT_ROOT/runtime/env/loadtest.env"
+  source "$LT_ROOT/runtime/env/monitoring.env"
+  source "$LT_ROOT/runtime/env/target.env"
 
   cd "$LT_ROOT" || return 1
 

@@ -227,10 +227,10 @@ echo "$LT_CHANNEL_GROUP_CHANNEL_NAME"
 
 ```bash
 # 全流程：S02 压测 + 断连控制 + 重连 + 四指标校验
-scripts/run_offline_compensation_full.sh
+"$LT_ROOT/scripts/run_offline_compensation_full.sh"
 
 # 仅校验已有轮次
-scripts/verify_offline_compensation.sh "$RUN_DIR"
+"$LT_ROOT/scripts/verify_offline_compensation.sh" "$RUN_DIR"
 ```
 
 关键参数：`--disconnect-ratio`（断连比例，默认 0.3）、`--disconnect-at` / `--reconnect-at`（断连/重连的窗口内秒位）、`--mm-host`（Mattermost 主机地址，必填）。控制器自动检测可用断连方法：conntrack 优先，`ss -K` 次之，iptables REJECT 兜底。
@@ -267,7 +267,7 @@ tee "$RUN_DIR/post-summary.txt"
 接收延迟汇总（登录场景跳过）：
 
 ```bash
-scripts/summarize_receiver_latency.sh \
+"$LT_ROOT/scripts/summarize_receiver_latency.sh" \
   "$RUN_DIR/receiver-latency.csv" |
 tee "$RUN_DIR/receiver-latency-summary.txt"
 ```
@@ -275,10 +275,10 @@ tee "$RUN_DIR/receiver-latency-summary.txt"
 在线到达率与消息乱序检测（登录场景跳过）：
 
 ```bash
-scripts/summarize_arrive_rate.sh "$RUN_DIR/ltagent-status.csv" |
+"$LT_ROOT/scripts/summarize_arrive_rate.sh" "$RUN_DIR/ltagent-status.csv" |
 tee "$RUN_DIR/arrive-rate-summary.txt"
 
-scripts/check_message_order.sh "$RUN_DIR/receiver-latency.csv" |
+"$LT_ROOT/scripts/check_message_order.sh" "$RUN_DIR/receiver-latency.csv" |
 tee "$RUN_DIR/message-order-check.txt"
 ```
 
