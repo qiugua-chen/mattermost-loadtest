@@ -56,8 +56,8 @@ lt_env_check                # 内置自检：打印关键变量并校验目录�
 ```
 
 各文件职责：
-- **loadtest.env**：根路径、Mattermost 地址、代理地址、结果目录、用户前缀、`LT_METRICS_ADDR`，及 `lt_env_check` 自检函数；
-- **monitoring.env**：消息/群聊场景配置指针 + `lt_run_monitored_scenario` 编排函数（就绪门控 + 指标采集 + 结果落盘一体化）；
+- **loadtest.env**：根路径、Mattermost 地址、代理地址、结果目录、用户前缀、`LT_METRICS_ADDR`，及 `lt_env_check` 自检函数（内部会自动 source monitoring.env）；
+- **monitoring.env**：群聊场景配置指针（`GROUP_CONFIG`/`GROUP_CONTROLLER_CONFIG` 等）+ 监控端点 URL 导出；场景执行函数（`lt_run_monitored_scenario_gated` 等）已统一由 `loadtest-stage-functions.sh` 提供；
 - **target.env**：被测团队/频道 ID（频道群发场景的靶标）；
 - **channel-group.env**：频道群发场景专用（复用已有频道，免建频道开销）；
 - **message-run.env**：`lt_run_message` 函数封装（执行后自动带出本次运行目录）。

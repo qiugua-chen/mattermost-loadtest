@@ -217,7 +217,11 @@ flowchart LR
 ```bash
 cp monitoring/nginx-perf/nginx.conf.sample monitoring/nginx-perf/nginx.conf
 # 编辑 nginx.conf：把 mattermost.example.com 替换为真实 Mattermost 地址
-cp monitoring/env/loadtest.env.sample  runtime/env/loadtest.env   # 按注释填值
+mkdir -p runtime/env
+cp monitoring/env/loadtest.env.sample     runtime/env/loadtest.env       # 必改：填真实地址/路径
+cp monitoring/env/monitoring.env.sample   runtime/env/monitoring.env     # S03A 群聊需要
+cp monitoring/env/target.env.sample       runtime/env/target.env         # 填真实团队/频道 ID
+cp monitoring/env/channel-group.env.sample runtime/env/channel-group.env # S03B 频道大群需要
 ```
 
 详细说明见 [monitoring/README.md](monitoring/README.md)。

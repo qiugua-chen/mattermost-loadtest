@@ -28,7 +28,7 @@
 cd "$LT_ROOT"
 
 source runtime/env/loadtest.env
-source runtime/env/monitoring.env
+source runtime/env/monitoring.env 2>/dev/null || true
 source runtime/env/target.env 2>/dev/null || true
 source runtime/env/channel-group.env 2>/dev/null || true
 source loadtest-stage-functions.sh
