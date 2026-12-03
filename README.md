@@ -173,6 +173,7 @@ scripts/
   verify_offline_compensation.sh   # 离线补偿四指标校验（补拉完整性/延迟/乱序/重复率）
   append_offline_summary.sh        # 离线补偿指标幂等追加到 post-summary.txt
   S02_direct_window_report.py      # 单聊时间窗口报告
+  render_formal_configs.sh         # 由模板渲染五份正式场景主配置（防漂移，CI 校验）
 config/formal/                     # 正式场景参数样例（1200 用户级）
 config/*.sample.json               # 冒烟/agent 配置样例（复制后填真实值）
 monitoring/                        # 可观测性子系统

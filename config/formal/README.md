@@ -30,9 +30,11 @@
 
 ```bash
 # 1. 生成 1200 个预置账号并分配到团队/频道（详见 ../README.md 第四节）
-# 2. 准备环境
-cp -r monitoring/env /opt/mattermost-loadtest/runtime/env   # 或你的工作布局
-cd /opt/mattermost-loadtest && source runtime/env/loadtest.env
+# 2. 准备环境（从 monitoring/env/*.sample 复制并填值）
+mkdir -p "$LT_ROOT/runtime/env"
+cp monitoring/env/*.sample "$LT_ROOT/runtime/env/"
+# 编辑 runtime/env/loadtest.env 填入 LT_ROOT 等真实值
+cd "$LT_ROOT" && source runtime/env/loadtest.env
 # 3. 执行（例：S02 单聊）
 lt_run_direct_gated 1200 600    # 用户数 1200，持续 600 秒
 ```
