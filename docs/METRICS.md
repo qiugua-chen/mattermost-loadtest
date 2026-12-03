@@ -83,7 +83,7 @@ IM 性能测试与普通 HTTP 接口压测不同。普通接口压测只看请�
 
 登录场景看登录接口 P95/P99；消息场景看 `/api/v4/posts` P95/P99。
 
-### 4.4 WebSocket 到达率
+### 4.4 WebSocket 到达率与消息丢失率
 
 用于判断消息事件是否按预期到达，需结合以下数据综合判断：
 
@@ -92,6 +92,31 @@ IM 性能测试与普通 HTTP 接口压测不同。普通接口压测只看请�
 - `ws_posted_events`。
 - `ws_missed_events`。
 - `receiver-latency.csv` 样本数。
+
+口径定义：
+
+```text
+在线到达率 = 1 − ws_missed_events / ws_posted_events
+消息丢失率 = ws_missed_events / ws_posted_events
+```
+
+两者共享 `ltagent-status.csv` 数据源：`ws_posted_events` 为服务端扇出推送的事件总数，`ws_missed_events` 为各连接按序号缺口累计的未收到事件数（含超时、断连），可反映 WebSocket 扇出链路的丢失。到达率仅覆盖在线期间，断连期间的未接收由离线补偿专项场景单独度量（见 4.7）。
+
+产物文件：
+
+```text
+arrive-rate-summary.txt
+```
+
+汇总命令：
+
+```bash
+scripts/summarize_arrive_rate.sh "$RUN_DIR/ltagent-status.csv"
+```
+
+汇总输出示例（S02 直连 100 用户轮次，missed 为 0；更大规模频道场景下方易暴露非零值）：
+
+![在线到达率汇总输出](assets/fig5-2-arrive-rate-summary.png)
 
 ### 4.5 接收延迟 P95/P99
 
@@ -114,7 +139,62 @@ scripts/summarize_receiver_latency.sh "$RUN_DIR/receiver-latency.csv"
 
 > 实战参考（单节点 8C16G 环境，详见 [BENCHMARKS.md](BENCHMARKS.md)）：频道大群 500 在线/40 人发送时，接口 P95 266ms、接收延迟 P95 321ms——接收延迟与接口耗时同量级属正常；若接收延迟显著大于接口耗时（如数倍），应怀疑 WS 推送链路。
 
-### 4.6 499 / timeout / loadtest_errors
+S02 直连 100 用户轮次实测输出（样本数 45161，平均 78.7ms，P50/P95/P99 分别为 32.4/243.1/463.0ms）：
+
+![S02 直连场景接收延迟分布汇总输出](assets/fig5-3-receiver-latency-summary-s02.png)
+
+### 4.6 消息乱序检测
+
+`check_message_order.sh` 基于 `receiver-latency.csv` 判定同一接收方的消息顺序，两种口径：
+
+| 模式 | 前提 | 精度 |
+| --- | --- | --- |
+| 精确判定 | 结果文件含 `send_unix_nano` 埋点列 | 按发送时间戳精确排序 |
+| fallback 推算 | 结果文件缺 `send_unix_nano` 列 | `epoch × 1000 − latency_ms` 反推发送时间 |
+
+> 注意：fallback 模式下 `epoch` 为秒级精度，同一秒内多条消息的先后关系由延迟波动决定，**乱序率会虚高，结果仅作粗略参考**；精确判定需结果文件包含 `send_unix_nano` 列（埋点已在源码中实现，重新编译 ltagent 后产出）。
+
+产物文件：
+
+```text
+message-order-check.txt
+```
+
+检测命令：
+
+```bash
+scripts/check_message_order.sh "$RUN_DIR/receiver-latency.csv"
+```
+
+检测输出示例（fallback 推算模式）：
+
+![消息乱序检测汇总输出](assets/fig5-4-message-order-check.png)
+
+### 4.7 离线消息补偿
+
+以"断连窗口内消息在重连后是否重现"为判据，验证模拟客户端断连重连后的补拉行为。`run_offline_compensation_full.sh` 在压测窗口内对选定比例用户执行 WebSocket 断连（按连接字节特征识别 WS 上游连接，per-port REJECT 与 SYN 阻断叠加周期性补断，确保断连持续整个窗口），窗口结束后恢复连接；`verify_offline_compensation.sh` 产出四项指标：
+
+| 指标 | 口径 |
+| --- | --- |
+| 补拉完整性 | 重连后重现的断连窗口消息数 / 断连窗口唯一消息数 |
+| 补拉延迟 P99 | 断连消息重现时刻与重连时刻之差的分位值（依赖 `send_unix_nano`） |
+| 补拉乱序率 | 补拉消息的顺序判定（依赖 `send_unix_nano`） |
+| 消息重复率 | 重连后重复接收的消息占比（对照结构基线） |
+
+执行与验证命令：
+
+```bash
+scripts/run_offline_compensation_full.sh   # 全流程（压测 + 断连控制 + 校验）
+scripts/verify_offline_compensation.sh "$RUN_DIR"   # 仅校验已有轮次
+```
+
+验证输出示例（实测中 ltagent 重连后未发起补拉，补拉完整性为 0——反映的是模拟客户端当前的行为边界；服务端面向真实客户端的离线补拉能力不在本场景覆盖范围内）：
+
+![离线消息补偿场景验证输出](assets/fig5-5-offline-compensation-check.png)
+
+离线补偿指标由 `append_offline_summary.sh` 幂等追加到 `post-summary.txt`（重复执行不累积）。
+
+### 4.8 499 / timeout / loadtest_errors
 
 | 指标 | 含义 |
 | --- | --- |

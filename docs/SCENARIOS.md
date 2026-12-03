@@ -221,6 +221,24 @@ echo "$LT_CHANNEL_GROUP_CHANNEL_NAME"
 - **当前实现方式**：可用两台压测机（或同一台两个 ltagent 实例，账号段不重叠）分别跑 S02 与 S03A，按 7:3 分配发送用户，统一启动时间；
 - **缺口**：单实例内的混合动作权重调度需要控制器层支持，属于未来方向（见第 11 节）。
 
+## 7.6 离线消息补偿专项场景（挂载于 S02）
+
+验证模拟客户端在压测窗口内被断连、窗口结束后重连时的消息补拉行为。断连控制由 `scripts/disconnect_reconnect_controller.sh` 在压测机本地执行（按连接字节特征识别 ltagent → Mattermost 的 WS 上游连接，per-port REJECT 与 SYN 阻断叠加周期性补断，确保断连持续整个窗口），无需修改 ltagent 源码。
+
+```bash
+# 全流程：S02 压测 + 断连控制 + 重连 + 四指标校验
+scripts/run_offline_compensation_full.sh
+
+# 仅校验已有轮次
+scripts/verify_offline_compensation.sh "$RUN_DIR"
+```
+
+关键参数：`--disconnect-ratio`（断连比例，默认 0.3）、`--disconnect-at` / `--reconnect-at`（断连/重连的窗口内秒位）、`--mm-host`（Mattermost 主机地址，必填）。控制器自动检测可用断连方法：conntrack 优先，`ss -K` 次之，iptables REJECT 兜底。
+
+产物文件：`disconnected-users.txt`、`reconnect-events.csv`、`disconnect-controller.log`、`offline-compensation-check.txt`；四项指标由 `append_offline_summary.sh` 幂等追加到 `post-summary.txt`。
+
+> 口径说明：本场景度量的是**模拟客户端**断连重连后的补拉行为；服务端面向真实客户端的离线补拉能力不在覆盖范围内。实测中 ltagent 重连后未发起补拉（补拉完整性为 0），属模拟客户端当前的行为边界，详见 [METRICS.md](METRICS.md) 4.7 节。
+
 ## 8. 结果汇总（每轮结束后）
 
 定位最新结果目录：
@@ -253,6 +271,18 @@ scripts/summarize_receiver_latency.sh \
   "$RUN_DIR/receiver-latency.csv" |
 tee "$RUN_DIR/receiver-latency-summary.txt"
 ```
+
+在线到达率与消息乱序检测（登录场景跳过）：
+
+```bash
+scripts/summarize_arrive_rate.sh "$RUN_DIR/ltagent-status.csv" |
+tee "$RUN_DIR/arrive-rate-summary.txt"
+
+scripts/check_message_order.sh "$RUN_DIR/receiver-latency.csv" |
+tee "$RUN_DIR/message-order-check.txt"
+```
+
+> 提示：gated 场景执行末尾会自动执行上述汇总，并由 `generate_run_summary.sh` 将投递窗口、到达率、接收延迟分布、乱序指标幂等并入 `post-summary.txt`（重复执行不累积）——`cat post-summary.txt` 即可一次查看全部检测指标。
 
 错误 Top：
 

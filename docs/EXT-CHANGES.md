@@ -61,9 +61,16 @@
 | `scripts/collect_ltagent_metrics.sh` | 采集各 agent `/metrics` 到结果目录 |
 | `scripts/summarize_http_perf.sh` / `.py` | HTTP 性能（吞吐/延迟/错误）汇总 |
 | `scripts/summarize_message_metrics.sh` | 消息收发指标汇总 |
-| `scripts/summarize_receiver_latency.sh` | 接收延迟分布（P50/P95/P99/Max）汇总 |
+| `scripts/summarize_receiver_latency.sh` | 接收延迟分布（样本数/均值/P50/P90/P95/P99/Max）汇总，按列名定位 `latency_ms`（兼容含 `send_unix_nano` 列的结果文件） |
 | `scripts/S02_direct_window_report.py` | 单聊场景按时间窗口的收发对齐报告 |
 | `scripts/render_formal_configs.sh` | 由 `config/formal/config-1200.tpl.json` 单一模板渲染五份正式场景主配置（防漂移，CI 校验） |
+| `scripts/summarize_arrive_rate.sh` | 在线到达率 / 消息丢失率汇总（`ltagent-status.csv` 的 posted/missed 逐秒快照求和） |
+| `scripts/check_message_order.sh` | 消息乱序检测：`send_unix_nano` 精确判定；缺失时降级为 `epoch × 1000 − latency_ms` fallback 推算并在输出中显式标注口径 |
+| `scripts/generate_run_summary.sh` | 将投递窗口、在线到达率、接收延迟分布、消息乱序指标幂等并入 `post-summary.txt`（重复执行不累积） |
+| `scripts/disconnect_reconnect_controller.sh` | WS 断连/重连控制器：conntrack / `ss -K` / iptables REJECT 三种方法自动检测，周期性补断确保断连持续整个窗口 |
+| `scripts/run_offline_compensation_full.sh` | 离线消息补偿场景全流程（S02 压测 + 断连控制 + 重连恢复 + 四指标校验 + 指标追加） |
+| `scripts/verify_offline_compensation.sh` | 离线补偿四指标校验（补拉完整性 / 补拉延迟 P99 / 补拉乱序率 / 消息重复率）与总体判定 |
+| `scripts/append_offline_summary.sh` | 离线补偿指标块幂等追加到 `post-summary.txt` |
 
 ### 2.1 新增纯函数与单测
 

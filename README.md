@@ -1,10 +1,11 @@
 # Mattermost IM 性能测试扩展工具套件（mattermost-loadtest）
 
 > 基于官方 [mattermost-load-test-ng](https://github.com/mattermost/mattermost-load-test-ng) 的二次开发扩展版，
-> 面向真实企业 IM 环境（预置账号、免注册、免加入频道）的**登录 / 单聊 / 群聊 / 频道群发**全链路压测与**端到端消息延迟度量**。
+> 面向真实企业 IM 环境（预置账号、免注册、免加入频道）的**登录 / 单聊 / 群聊 / 频道群发**全链路压测、**端到端消息延迟度量**与**消息完整性验证（到达率 / 丢失率 / 乱序 / 离线补偿）**。
 >
 > **EN**: An extended fork of Mattermost's official load-test-ng, adding deterministic DM/group messaging scenarios,
-> end-to-end receiver-latency measurement over WebSocket, embedded Prometheus metrics, login throttling/retry,
+> end-to-end receiver-latency measurement over WebSocket, message integrity metrics (arrival rate / loss rate / ordering)
+> and offline compensation verification, embedded Prometheus metrics, login throttling/retry,
 > and a staged execution + summarization script suite — designed for pre-provisioned enterprise IM environments.
 
 ---
@@ -24,7 +25,7 @@
 |---|---|---|
 | [docs/DESIGN.md](docs/DESIGN.md) | 改造设计动机：上游工具的 6 个痛点与本扩展的解法 | 想理解"为什么有这个 fork" |
 | [docs/SCENARIOS.md](docs/SCENARIOS.md) | 四类核心场景（登录/单聊/GM/频道大群）执行手册 | 正式执行压测前 |
-| [docs/METRICS.md](docs/METRICS.md) | 指标口径：五层指标、主结论边界、报告输出模板 | 看结果、写报告前 |
+| [docs/METRICS.md](docs/METRICS.md) | 指标口径：五层指标、完整性度量（到达率/乱序/离线补偿）、主结论边界、报告输出模板 | 看结果、写报告前 |
 | [docs/BENCHMARKS.md](docs/BENCHMARKS.md) | 单节点 8C16G 参考环境四场景实测数据、499 边界信号与瓶颈分析 | 评估容量预期、调优对比时 |
 | [docs/METHODOLOGY.md](docs/METHODOLOGY.md) | 验收标准矩阵、消息核账口径、结果有效性判定方法论 | 设计压测方案、评审验收口径时 |
 | [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md) | 问题排查：9+ 个典型故障模式、排查顺序、命令集 | 压测报错时 |
@@ -43,6 +44,8 @@
 | **确定性群聊压测（S03）** | 按 `LT_GROUP_SIZE` 分组（默认 3 人群），编号连续分组，成员确定性解析 | `simplecontroller/actions.go` |
 | **频道群发压测（S03B）** | 单频道 N 发 M 收，开始信号文件门控（`LT_ACTION_START_FILE`），收发两侧可分别部署 | `simplecontroller/actions.go` |
 | **端到端接收延迟** | 消息体携带 `send_unix_nano`，接收侧 WebSocket `posted` 事件实时解析，毫秒级延迟落盘 | `simplecontroller/websocket.go` |
+| **消息完整性度量** | 在线到达率 / 消息丢失率（ws_posted/missed 核账）、乱序双模式检测（`send_unix_nano` 精确 + fallback 推算降级） | `scripts/summarize_arrive_rate.sh`、`scripts/check_message_order.sh` |
+| **离线消息补偿验证** | 压测窗口内按比例断连 WS（conntrack / `ss -K` / iptables 三法自适应），重连后校验补拉完整性 / 延迟 / 乱序 / 重复率 | `scripts/run_offline_compensation_full.sh`、`scripts/verify_offline_compensation.sh` |
 | **内嵌 Prometheus 指标** | ltagent 自带 `/metrics`（默认 `127.0.0.1:4001`）+ `/status`，新增 WS 事件计数与序列空洞指标 | `cmd/ltagent/loadtest.go`、`performance/metrics.go` |
 | **登录治理** | 登录并发限流 `LT_LOGIN_CONCURRENCY`、失败重试 `LT_LOGIN_RETRIES`、跳过注册 `LT_SKIP_SIGNUP` | `loadtest/control/actions.go` |
 | **预置账号适配** | 免注册、免加入团队/频道的容错降级（插件禁用、无当前团队不再判失败） | `loadtest/control/actions.go`、`noopcontroller` |

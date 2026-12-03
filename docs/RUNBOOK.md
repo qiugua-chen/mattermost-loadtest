@@ -14,7 +14,7 @@
 | `exit_code.txt` | 重要 | ltagent 退出码，0 表示正常结束 |
 | `http-access.log` | 重要 | Nginx HTTP 请求明细（状态码/接口/耗时） |
 | `http-summary.txt` | 重要 | HTTP 整体汇总（辅助排障，不作主结论） |
-| `post-summary.txt` | 重要 | `/api/v4/posts` 发消息接口汇总 |
+| `post-summary.txt` | 重要 | `/api/v4/posts` 发消息接口汇总，并已集成到达率、接收延迟分布、乱序、离线补偿等指标块 |
 | `login-summary.txt` | 登录场景重要 | `/api/v4/users/login` 登录接口汇总 |
 | `receiver-latency.csv` | 消息场景重要 | 接收延迟明细 |
 | `receiver-latency-summary.txt` | 消息场景重要 | 接收延迟 P50/P90/P95/P99 汇总 |
@@ -23,6 +23,12 @@
 | `action-start-epoch.txt` | gated 场景重要 | 正式窗口开始时间（epoch） |
 | `action-start.gate` | gated 场景重要 | 正式窗口门控标记 |
 | `window-report.txt` | gated 场景重要 | 正式窗口统计报告 |
+| `arrive-rate-summary.txt` | 消息场景重要 | 在线到达率汇总（posted/missed/到达率/丢失率） |
+| `message-order-check.txt` | 消息场景重要 | 消息乱序检测报告（send_unix_nano 精确 / fallback 推算模式） |
+| `disconnected-users.txt` | 离线场景重要 | 断连用户清单（断连时刻与断连时长） |
+| `reconnect-events.csv` | 离线场景重要 | 重连事件明细（重连时刻与用户） |
+| `disconnect-controller.log` | 离线场景重要 | 断连控制器日志（断连、周期性补断与重连过程） |
+| `offline-compensation-check.txt` | 离线场景重要 | 离线补偿验证输出（补拉四项指标与总体判定） |
 | `ltagent-pidstat.log` | 辅助 | 压测进程 CPU、内存、IO |
 | `ltagent-network.log` | 辅助 | 网络采样 |
 | `metrics-collector.log` | 辅助 | 状态采集脚本日志 |
@@ -83,6 +89,13 @@ tee "$RUN_DIR/receiver-latency-summary.txt"
 
 awk -F',' 'NR == 1 { print; next } { last = $0 } END { print last }' \
   "$RUN_DIR/ltagent-status.csv"
+```
+
+一键并入全部检测指标（幂等，可重复执行；gated 场景末尾已自动调用）：
+
+```bash
+scripts/generate_run_summary.sh "$RUN_DIR"
+cat "$RUN_DIR/post-summary.txt"
 ```
 
 ### 2.5 异常中断与清理
